@@ -1,0 +1,584 @@
+{% extends 'auctions/base.html' %}
+{% load static %}
+
+{% block title %}NextGari — Kenya Government Vehicle Auctions{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── HERO ── */
+.hero {
+    position: relative;
+    padding: 4rem 0 3rem;
+    overflow: hidden;
+    margin-bottom: 3rem;
+}
+.hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse at 30% 50%, rgba(212,168,83,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 20%, rgba(79,142,247,0.05) 0%, transparent 50%);
+    pointer-events: none;
+}
+.hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(45,212,160,0.1);
+    border: 1px solid rgba(45,212,160,0.25);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 12px; font-weight: 600;
+    color: var(--green);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 1.5rem;
+}
+.hero h1 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 4vw, 58px);
+    line-height: 1.1;
+    margin-bottom: 1.25rem;
+    max-width: 700px;
+}
+.hero h1 span { color: var(--accent); }
+.hero-sub {
+    color: var(--text-muted);
+    font-size: 17px;
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+}
+.hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 3rem; }
+
+/* ── STATS BAR ── */
+.stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 3.5rem;
+}
+.stat-item {
+    background: var(--surface);
+    padding: 1.5rem 2rem;
+    text-align: center;
+}
+.stat-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+}
+.stat-lbl { font-size: 13px; color: var(--text-muted); }
+
+/* ── SECTION HEADER ── */
+.section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+}
+.section-header h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+}
+.section-header p { color: var(--text-muted); font-size: 14px; margin-top: 2px; }
+
+/* ── VEHICLE CARD ── */
+.vehicles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+}
+.vehicle-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all 0.25s;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+}
+.vehicle-card:hover {
+    border-color: var(--border-active);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+.vehicle-img {
+    position: relative;
+    height: 200px;
+    background: var(--surface2);
+    overflow: hidden;
+}
+.vehicle-img img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+}
+.vehicle-card:hover .vehicle-img img { transform: scale(1.04); }
+.vehicle-img-placeholder {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px;
+    color: var(--text-dim);
+    font-size: 48px;
+}
+.vehicle-img-placeholder span { font-size: 13px; color: var(--text-dim); }
+.img-overlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.7));
+    padding: 1rem;
+    display: flex; justify-content: space-between; align-items: flex-end;
+}
+.lot-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+}
+.card-body { padding: 1.25rem; }
+.card-make {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+.card-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    margin-bottom: 10px;
+    line-height: 1.3;
+}
+.card-specs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+.spec-tag {
+    font-size: 11px;
+    background: var(--surface3);
+    color: var(--text-muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+}
+.card-bid-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+.bid-info label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 2px;
+}
+.bid-amount {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--accent);
+}
+.bid-amount.current { color: var(--green); }
+.timer-box {
+    text-align: right;
+}
+.timer-box label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+    margin-bottom: 2px;
+}
+.timer {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+.timer.urgent { color: var(--red); }
+
+/* ── ENDING SOON STRIP ── */
+.ending-strip {
+    background: var(--surface);
+    border: 1px solid rgba(255,82,82,0.2);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 3rem;
+}
+.strip-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 1.25rem;
+}
+.strip-header h3 {
+    font-family: var(--font-display);
+    font-weight: 700; font-size: 18px;
+}
+.ending-cars { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 4px; }
+.ending-car {
+    flex-shrink: 0;
+    width: 240px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-decoration: none;
+    color: var(--text);
+    transition: all 0.2s;
+    display: block;
+}
+.ending-car:hover { border-color: rgba(255,82,82,0.4); background: var(--surface3); }
+.ending-car-title { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.ending-car-price { color: var(--accent); font-family: var(--font-mono); font-size: 15px; font-weight: 600; }
+.ending-timer { color: var(--red); font-family: var(--font-mono); font-size: 13px; margin-top: 6px; }
+
+/* ── CATEGORIES ── */
+.categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 3rem;
+}
+.cat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 1rem;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text);
+    transition: all 0.2s;
+    display: block;
+}
+.cat-card:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+    transform: translateY(-2px);
+}
+.cat-icon { font-size: 32px; margin-bottom: 8px; }
+.cat-name { font-size: 14px; font-weight: 600; }
+.cat-count { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── HOW IT WORKS ── */
+.how-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 3rem;
+    margin-bottom: 3rem;
+    text-align: center;
+}
+.how-section h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 26px;
+    margin-bottom: 0.5rem;
+}
+.how-section > p { color: var(--text-muted); margin-bottom: 2.5rem; }
+.steps-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+.step-item { text-align: center; }
+.step-circle {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--accent-glow);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+}
+.step-icon { font-size: 22px; }
+.step-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+.step-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+@media (max-width: 768px) {
+    .stats-bar { grid-template-columns: 1fr 1fr; }
+    .steps-row { grid-template-columns: 1fr 1fr; }
+    .hero-actions { flex-direction: column; }
+    .hero-actions .btn { width: 100%; text-align: center; justify-content: center; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero fade-up">
+    <div class="hero-tag">
+        <span class="live-dot"></span>
+        Live Auctions Running Now
+    </div>
+    <h1>
+        Bid on Official<br>
+        <span>Government Vehicles</span><br>
+        Transparently
+    </h1>
+    <p class="hero-sub">
+        NextGari is Kenya's premier online platform for purchasing decommissioned government vehicles. 
+        Transparent, fair, and open to all Kenyan citizens.
+    </p>
+    <div class="hero-actions">
+        <a href="{% url 'vehicle_list' %}?status=active" class="btn btn-primary btn-lg">🔴 View Live Auctions</a>
+        <a href="{% url 'vehicle_list' %}?status=upcoming" class="btn btn-secondary btn-lg">📅 Upcoming Lots</a>
+    </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar fade-up">
+    <div class="stat-item">
+        <div class="stat-val">{{ stats.active_auctions }}</div>
+        <div class="stat-lbl">🔴 Live Auctions</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-val">{{ stats.total_vehicles }}</div>
+        <div class="stat-lbl">🚗 Total Vehicles</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-val">{{ stats.registered_buyers|default:"0" }}</div>
+        <div class="stat-lbl">👤 Registered Buyers</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-val">{{ stats.completed_auctions }}</div>
+        <div class="stat-lbl">✅ Completed Sales</div>
+    </div>
+</div>
+
+<!-- ENDING SOON -->
+{% if ending_soon %}
+<div class="ending-strip fade-up">
+    <div class="strip-header">
+        <span class="live-dot"></span>
+        <h3>⚡ Ending Within 24 Hours</h3>
+        <a href="{% url 'vehicle_list' %}?status=active&sort=ending_soon" class="btn btn-ghost btn-sm" style="margin-left:auto">View All →</a>
+    </div>
+    <div class="ending-cars">
+        {% for v in ending_soon %}
+        <a href="{% url 'vehicle_detail' v.lot_number %}" class="ending-car">
+            <div class="ending-car-title">{{ v.year }} {{ v.make }} {{ v.model }}</div>
+            <div class="ending-car-price">KES {{ v.display_bid|floatformat:0 }}</div>
+            <div class="ending-timer" data-end="{{ v.auction_end.isoformat }}">⏱ Loading…</div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- LIVE AUCTIONS -->
+<section class="fade-up">
+    <div class="section-header">
+        <div>
+            <h2>🔴 Live Auctions</h2>
+            <p>Currently accepting bids — act fast!</p>
+        </div>
+        <a href="{% url 'vehicle_list' %}?status=active" class="btn btn-secondary btn-sm">View All →</a>
+    </div>
+
+    {% if active_vehicles %}
+    <div class="vehicles-grid">
+        {% for vehicle in active_vehicles %}
+        <a href="{% url 'vehicle_detail' vehicle.lot_number %}" class="vehicle-card">
+            <div class="vehicle-img">
+                {% if vehicle.primary_image %}
+                    <img src="{{ vehicle.primary_image.url }}" alt="{{ vehicle.title }}" loading="lazy">
+                {% else %}
+                    <div class="vehicle-img-placeholder">🚗<span>Photo Coming Soon</span></div>
+                {% endif %}
+                <div class="img-overlay">
+                    <span class="lot-tag">LOT {{ vehicle.lot_number }}</span>
+                    {% if vehicle.is_active %}
+                        <span class="badge badge-active"><span class="live-dot" style="width:6px;height:6px"></span> LIVE</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="card-make">{{ vehicle.make }} · {{ vehicle.agency.abbreviation|default:"GoK" }}</div>
+                <div class="card-title">{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }}</div>
+                <div class="card-specs">
+                    <span class="spec-tag">{{ vehicle.mileage_km|default:"0" }} km</span>
+                    <span class="spec-tag">{{ vehicle.get_fuel_type_display }}</span>
+                    <span class="spec-tag">{{ vehicle.get_transmission_display }}</span>
+                    <span class="spec-tag" style="color:{{ vehicle.get_condition_color }}">{{ vehicle.get_condition_display }}</span>
+                </div>
+                <div class="card-bid-row">
+                    <div class="bid-info">
+                        {% if vehicle.current_bid > 0 %}
+                        <label>Current Bid</label>
+                        <div class="bid-amount current">KES {{ vehicle.current_bid|floatformat:0 }}</div>
+                        {% else %}
+                        <label>Starting Bid</label>
+                        <div class="bid-amount">KES {{ vehicle.minimum_bid|floatformat:0 }}</div>
+                        {% endif %}
+                        <div style="font-size:11px;color:var(--text-dim);margin-top:2px">{{ vehicle.bid_count }} bid{{ vehicle.bid_count|pluralize }}</div>
+                    </div>
+                    <div class="timer-box">
+                        <label>Time Left</label>
+                        <div class="timer" data-end="{{ vehicle.auction_end.isoformat }}">…</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:3rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);">
+        <div style="font-size:48px;margin-bottom:1rem">🚗</div>
+        <h3 style="font-family:var(--font-display);margin-bottom:0.5rem">No Active Auctions Right Now</h3>
+        <p style="color:var(--text-muted)">Check back soon or browse upcoming lots.</p>
+        <a href="{% url 'vehicle_list' %}?status=upcoming" class="btn btn-primary" style="margin-top:1.5rem">View Upcoming</a>
+    </div>
+    {% endif %}
+</section>
+
+<!-- CATEGORIES -->
+{% if categories %}
+<section class="fade-up">
+    <div class="section-header">
+        <div>
+            <h2>🗂 Browse by Category</h2>
+            <p>Filter vehicles by type</p>
+        </div>
+    </div>
+    <div class="categories-grid">
+        {% for cat in categories %}
+        <a href="{% url 'vehicle_list' %}?category={{ cat.id }}" class="cat-card">
+            <div class="cat-icon">{{ cat.icon }}</div>
+            <div class="cat-name">{{ cat.name }}</div>
+            <div class="cat-count">{{ cat.vehicle_count }} vehicle{{ cat.vehicle_count|pluralize }}</div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- UPCOMING -->
+{% if upcoming %}
+<section class="fade-up">
+    <div class="section-header">
+        <div>
+            <h2>📅 Coming Soon</h2>
+            <p>Register your interest before bidding opens</p>
+        </div>
+        <a href="{% url 'vehicle_list' %}?status=upcoming" class="btn btn-secondary btn-sm">View All →</a>
+    </div>
+    <div class="vehicles-grid">
+        {% for vehicle in upcoming %}
+        <a href="{% url 'vehicle_detail' vehicle.lot_number %}" class="vehicle-card">
+            <div class="vehicle-img">
+                {% if vehicle.primary_image %}
+                    <img src="{{ vehicle.primary_image.url }}" alt="{{ vehicle.title }}" loading="lazy">
+                {% else %}
+                    <div class="vehicle-img-placeholder">🚙<span>Photo Coming Soon</span></div>
+                {% endif %}
+                <div class="img-overlay">
+                    <span class="lot-tag">LOT {{ vehicle.lot_number }}</span>
+                    <span class="badge badge-upcoming">UPCOMING</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="card-make">{{ vehicle.make }}</div>
+                <div class="card-title">{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }}</div>
+                <div class="card-specs">
+                    <span class="spec-tag">{{ vehicle.mileage_km }} km</span>
+                    <span class="spec-tag">{{ vehicle.get_fuel_type_display }}</span>
+                </div>
+                <div class="card-bid-row">
+                    <div class="bid-info">
+                        <label>Opening Bid</label>
+                        <div class="bid-amount">KES {{ vehicle.minimum_bid|floatformat:0 }}</div>
+                    </div>
+                    <div class="timer-box">
+                        <label>Starts In</label>
+                        <div class="timer" data-start="{{ vehicle.auction_start.isoformat }}">…</div>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- HOW IT WORKS -->
+<div class="how-section fade-up">
+    <h2>How NextGari Works</h2>
+    <p>Simple steps to owning your government vehicle</p>
+    <div class="steps-row">
+        <div class="step-item">
+            <div class="step-circle"><span class="step-icon">🪪</span></div>
+            <div class="step-title">Register with ID</div>
+            <div class="step-desc">Create an account using your National ID to verify your Kenyan citizenship.</div>
+        </div>
+        <div class="step-item">
+            <div class="step-circle"><span class="step-icon">🔍</span></div>
+            <div class="step-title">Browse Vehicles</div>
+            <div class="step-desc">Explore hundreds of government vehicles from ministries and agencies nationwide.</div>
+        </div>
+        <div class="step-item">
+            <div class="step-circle"><span class="step-icon">🏷</span></div>
+            <div class="step-title">Place Your Bid</div>
+            <div class="step-desc">Bid competitively in real-time. You'll be notified if you're outbid instantly.</div>
+        </div>
+        <div class="step-item">
+            <div class="step-circle"><span class="step-icon">🚗</span></div>
+            <div class="step-title">Win & Collect</div>
+            <div class="step-desc">Highest bid wins. Complete payment and collect your vehicle within 7 days.</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function formatTime(seconds) {
+    if (seconds <= 0) return 'Ended';
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds % 86400) / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    if (d > 0) return `${d}d ${h}h ${m}m`;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    return `${m}m ${s}s`;
+}
+
+function updateTimers() {
+    const now = new Date();
+    document.querySelectorAll('[data-end]').forEach(el => {
+        const end = new Date(el.dataset.end);
+        const secs = Math.floor((end - now) / 1000);
+        el.textContent = formatTime(Math.max(0, secs));
+        if (secs < 3600) el.classList.add('urgent');
+        else el.classList.remove('urgent');
+    });
+    document.querySelectorAll('[data-start]').forEach(el => {
+        const start = new Date(el.dataset.start);
+        const secs = Math.floor((start - now) / 1000);
+        el.textContent = secs > 0 ? formatTime(secs) : 'Starting soon';
+    });
+}
+updateTimers();
+setInterval(updateTimers, 1000);
+</script>
+{% endblock %}

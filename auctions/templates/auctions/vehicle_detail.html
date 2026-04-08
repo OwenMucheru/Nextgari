@@ -1,0 +1,487 @@
+{% extends 'auctions/base.html' %}
+{% block title %}{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }} — NextGari{% endblock %}
+
+{% block extra_head %}
+<style>
+.detail-layout { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; align-items: start; }
+.back-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 1.5rem; }
+.back-nav a { color: var(--text-muted); text-decoration: none; font-size: 14px; transition: color 0.2s; }
+.back-nav a:hover { color: var(--accent); }
+.back-nav span { color: var(--text-dim); }
+
+/* IMAGE GALLERY */
+.gallery-main { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface2); aspect-ratio: 16/9; margin-bottom: 0.75rem; }
+.gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-dim); font-size: 72px; min-height: 320px; }
+.gallery-placeholder p { font-size: 14px; }
+.gallery-thumbs { display: flex; gap: 8px; overflow-x: auto; }
+.gallery-thumb { width: 72px; height: 54px; border-radius: 8px; overflow: hidden; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; transition: border-color 0.2s; }
+.gallery-thumb.active, .gallery-thumb:hover { border-color: var(--accent); }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+/* INFO SECTION */
+.vehicle-header { margin-bottom: 1.5rem; }
+.lot-badge { font-family: var(--font-mono); font-size: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 3px 10px; color: var(--text-muted); display: inline-block; margin-bottom: 8px; }
+.vehicle-title { font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1.2; margin-bottom: 10px; }
+.vehicle-agency { font-size: 14px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+.specs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.5rem; }
+.spec-cell { background: var(--surface); padding: 12px 14px; }
+.spec-cell .spec-key { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+.spec-cell .spec-val { font-size: 14px; font-weight: 600; }
+.description-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.5rem; }
+.description-box h3 { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 1rem; }
+.description-box p { color: var(--text-muted); font-size: 14px; line-height: 1.7; }
+.features-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1rem; }
+.feature-tag { font-size: 12px; background: var(--surface3); color: var(--text-muted); padding: 4px 10px; border-radius: 6px; }
+
+/* BID PANEL */
+.bid-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; position: sticky; top: 80px; }
+.panel-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+.panel-header h3 { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.panel-body { padding: 1.5rem; }
+
+/* TIMER */
+.auction-timer { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.25rem; text-align: center; }
+.timer-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+.timer-display { display: flex; gap: 8px; justify-content: center; align-items: center; }
+.time-unit { text-align: center; min-width: 52px; }
+.time-val { font-family: var(--font-display); font-weight: 800; font-size: 30px; color: var(--accent); line-height: 1; display: block; }
+.time-lbl { font-size: 10px; color: var(--text-dim); text-transform: uppercase; margin-top: 2px; letter-spacing: 0.5px; }
+.time-sep { font-family: var(--font-display); font-size: 26px; color: var(--text-dim); font-weight: 700; }
+.timer-display.urgent .time-val { color: var(--red); animation: pulse 1s ease infinite; }
+.ended-banner { background: rgba(255,82,82,0.1); border: 1px solid rgba(255,82,82,0.3); border-radius: var(--radius); padding: 1rem; text-align: center; color: var(--red); font-weight: 600; margin-bottom: 1.25rem; }
+
+/* BID AMOUNTS */
+.current-bid-box { margin-bottom: 1.25rem; }
+.cbb-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.cbb-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 2px; }
+.cbb-amount { font-family: var(--font-display); font-weight: 800; font-size: 26px; color: var(--green); }
+.cbb-amount.min { color: var(--accent); }
+.cbb-count { font-size: 13px; color: var(--text-muted); text-align: right; }
+.cbb-count strong { color: var(--text); font-size: 18px; }
+.min-bid-note { font-size: 12px; color: var(--text-dim); background: var(--surface3); border-radius: 6px; padding: 6px 10px; margin-bottom: 1.25rem; }
+
+/* BID INPUT */
+.bid-input-section { margin-bottom: 1.25rem; }
+.bid-input-section label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; }
+.bid-input-wrap { position: relative; display: flex; gap: 8px; }
+.bid-currency { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.bid-input { flex: 1; padding: 13px 16px 13px 50px; background: var(--surface2); border: 2px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: 18px; outline: none; transition: all 0.2s; }
+.bid-input:focus { border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px var(--accent-glow); }
+.quick-bids { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.quick-bid { padding: 5px 12px; background: var(--surface3); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer; transition: all 0.2s; font-family: var(--font-mono); }
+.quick-bid:hover { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+.bid-btn { width: 100%; padding: 15px; background: var(--accent); color: #000; border: none; border-radius: var(--radius); font-family: var(--font-display); font-weight: 700; font-size: 16px; cursor: pointer; transition: all 0.2s; margin-bottom: 10px; }
+.bid-btn:hover { background: #e8bb60; transform: translateY(-1px); }
+.bid-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.watch-btn { width: 100%; padding: 11px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--font-body); font-size: 14px; color: var(--text-muted); cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.watch-btn:hover, .watch-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+.bid-msg { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 1rem; display: none; }
+.bid-msg.success { background: rgba(45,212,160,0.1); border: 1px solid rgba(45,212,160,0.3); color: var(--green); }
+.bid-msg.error { background: rgba(255,82,82,0.1); border: 1px solid rgba(255,82,82,0.3); color: var(--red); }
+.winner-box { background: rgba(45,212,160,0.08); border: 1px solid rgba(45,212,160,0.2); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; }
+.winner-box strong { color: var(--green); }
+
+/* BID HISTORY */
+.bid-history { margin-top: 2rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.bh-header { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); font-family: var(--font-display); font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; }
+.bh-list { }
+.bh-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 1.5rem; border-bottom: 1px solid var(--border); transition: background 0.2s; }
+.bh-item:last-child { border-bottom: none; }
+.bh-item:hover { background: var(--surface2); }
+.bh-item.top-bid { background: rgba(45,212,160,0.05); }
+.bh-bidder { font-size: 14px; font-weight: 500; }
+.bh-bidder span { font-size: 12px; color: var(--text-dim); }
+.bh-amount { font-family: var(--font-mono); font-size: 15px; font-weight: 600; color: var(--accent); }
+.bh-amount.top { color: var(--green); }
+.bh-time { font-size: 11px; color: var(--text-dim); text-align: right; }
+.empty-bids { padding: 2rem; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+@keyframes bidFlash { 0% { background: rgba(45,212,160,0.2); } 100% { background: transparent; } }
+.bid-flash { animation: bidFlash 1s ease; }
+
+@media (max-width: 1024px) { .detail-layout { grid-template-columns: 1fr; } .bid-panel { position: static; } }
+@media (max-width: 768px) { .specs-grid { grid-template-columns: 1fr 1fr; } .vehicle-title { font-size: 22px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- BREADCRUMB -->
+<div class="back-nav">
+    <a href="{% url 'vehicle_list' %}">← Auctions</a>
+    <span>/</span>
+    <a href="{% url 'vehicle_list' %}?status={{ vehicle.status }}">{{ vehicle.get_status_display }}</a>
+    <span>/</span>
+    <span style="color:var(--text)">{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }}</span>
+</div>
+
+<div class="detail-layout">
+    <!-- LEFT: IMAGES + INFO -->
+    <div>
+        <!-- GALLERY -->
+        <div class="gallery-main" id="mainImg">
+            {% if vehicle.primary_image %}
+                <img src="{{ vehicle.primary_image.url }}" alt="{{ vehicle.title }}" id="mainImgSrc">
+            {% else %}
+                <div class="gallery-placeholder">
+                    🚗
+                    <p>Vehicle photo will be added soon</p>
+                    <p style="font-size:12px">LOT {{ vehicle.lot_number }}</p>
+                </div>
+            {% endif %}
+        </div>
+        {% if gallery %}
+        <div class="gallery-thumbs">
+            {% if vehicle.primary_image %}
+            <div class="gallery-thumb active" onclick="switchImg('{{ vehicle.primary_image.url }}', this)">
+                <img src="{{ vehicle.primary_image.url }}" alt="Main">
+            </div>
+            {% endif %}
+            {% for img in gallery %}
+            <div class="gallery-thumb" onclick="switchImg('{{ img.image.url }}', this)">
+                <img src="{{ img.image.url }}" alt="{{ img.caption }}">
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- VEHICLE HEADER -->
+        <div class="vehicle-header" style="margin-top:1.5rem">
+            <span class="lot-badge">LOT {{ vehicle.lot_number }}</span>
+            <h1 class="vehicle-title">{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }}</h1>
+            <div class="vehicle-agency">
+                🏛 {{ vehicle.agency.name|default:"Government of Kenya" }}
+                {% if vehicle.registration_plate %}· 🚘 {{ vehicle.registration_plate }}{% endif %}
+            </div>
+        </div>
+
+        <!-- SPECS -->
+        <div class="specs-grid">
+            <div class="spec-cell"><div class="spec-key">Year</div><div class="spec-val">{{ vehicle.year }}</div></div>
+            <div class="spec-cell"><div class="spec-key">Make</div><div class="spec-val">{{ vehicle.make }}</div></div>
+            <div class="spec-cell"><div class="spec-key">Model</div><div class="spec-val">{{ vehicle.model }}</div></div>
+            <div class="spec-cell"><div class="spec-key">Mileage</div><div class="spec-val">{{ vehicle.mileage_km|default:"N/A" }} km</div></div>
+            <div class="spec-cell"><div class="spec-key">Engine</div><div class="spec-val">{% if vehicle.engine_cc %}{{ vehicle.engine_cc }} cc{% else %}N/A{% endif %}</div></div>
+            <div class="spec-cell"><div class="spec-key">Fuel</div><div class="spec-val">{{ vehicle.get_fuel_type_display }}</div></div>
+            <div class="spec-cell"><div class="spec-key">Transmission</div><div class="spec-val">{{ vehicle.get_transmission_display }}</div></div>
+            <div class="spec-cell"><div class="spec-key">Color</div><div class="spec-val">{{ vehicle.color|default:"N/A" }}</div></div>
+            <div class="spec-cell">
+                <div class="spec-key">Condition</div>
+                <div class="spec-val" style="color:{{ vehicle.get_condition_color }}">{{ vehicle.get_condition_display }}</div>
+            </div>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="description-box">
+            <h3>📋 About This Vehicle</h3>
+            <p>{{ vehicle.description|default:"No additional description provided. Please contact us for more information about this vehicle." }}</p>
+            {% if vehicle.features_list %}
+            <div class="features-wrap">
+                {% for f in vehicle.features_list %}<span class="feature-tag">{{ f }}</span>{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- VIN & PLATE -->
+        {% if vehicle.vin or vehicle.registration_plate %}
+        <div class="description-box" style="margin-bottom:1.5rem">
+            <h3>🔍 Identification</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:0.5rem">
+                {% if vehicle.registration_plate %}<div><div style="font-size:11px;color:var(--text-dim);margin-bottom:3px">REGISTRATION</div><div style="font-family:var(--font-mono);font-size:16px;font-weight:600">{{ vehicle.registration_plate }}</div></div>{% endif %}
+                {% if vehicle.vin %}<div><div style="font-size:11px;color:var(--text-dim);margin-bottom:3px">VIN/CHASSIS</div><div style="font-family:var(--font-mono);font-size:14px">{{ vehicle.vin }}</div></div>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- BID HISTORY -->
+        <div class="bid-history">
+            <div class="bh-header">
+                <span>🏷 Bid History</span>
+                <span style="font-size:13px;color:var(--text-muted);font-weight:400" id="bidCountLabel">{{ vehicle.bid_count }} bid{{ vehicle.bid_count|pluralize }}</span>
+            </div>
+            <div id="bidHistoryList">
+                {% if recent_bids %}
+                    {% for bid in recent_bids %}
+                    <div class="bh-item {% if forloop.first %}top-bid{% endif %}">
+                        <div>
+                            <div class="bh-bidder">
+                                {% if forloop.first %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}•{% endif %}
+                                {{ bid.bidder.full_name|truncatechars:20 }}
+                                {% if forloop.first %}<span style="color:var(--green);font-size:11px;margin-left:4px">LEADING</span>{% endif %}
+                            </div>
+                        </div>
+                        <div class="bh-amount {% if forloop.first %}top{% endif %}">KES {{ bid.amount|floatformat:0 }}</div>
+                        <div class="bh-time">{{ bid.placed_at|timesince }} ago</div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-bids">No bids yet — be the first to bid!</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: BID PANEL -->
+    <div>
+        <div class="bid-panel">
+            <div class="panel-header">
+                <h3>Place Your Bid</h3>
+                {% if vehicle.status == 'active' %}
+                    <span class="badge badge-active"><span class="live-dot" style="width:6px;height:6px"></span> LIVE</span>
+                {% elif vehicle.status == 'upcoming' %}
+                    <span class="badge badge-upcoming">UPCOMING</span>
+                {% elif vehicle.status == 'sold' %}
+                    <span class="badge badge-sold">SOLD</span>
+                {% endif %}
+            </div>
+            <div class="panel-body">
+
+                <!-- TIMER -->
+                {% if vehicle.status == 'active' %}
+                <div class="auction-timer" id="timerBox">
+                    <div class="timer-label">⏱ Auction ends in</div>
+                    <div class="timer-display" id="timerDisplay">
+                        <div class="time-unit"><span class="time-val" id="tDays">00</span><span class="time-lbl">Days</span></div>
+                        <span class="time-sep">:</span>
+                        <div class="time-unit"><span class="time-val" id="tHours">00</span><span class="time-lbl">Hours</span></div>
+                        <span class="time-sep">:</span>
+                        <div class="time-unit"><span class="time-val" id="tMins">00</span><span class="time-lbl">Mins</span></div>
+                        <span class="time-sep">:</span>
+                        <div class="time-unit"><span class="time-val" id="tSecs">00</span><span class="time-lbl">Secs</span></div>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-dim);margin-top:8px">Ends: {{ vehicle.auction_end|date:"d M Y H:i" }} EAT</div>
+                </div>
+                {% elif vehicle.status == 'upcoming' %}
+                <div class="auction-timer">
+                    <div class="timer-label">📅 Bidding opens in</div>
+                    <div style="font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--blue)">{{ vehicle.auction_start|date:"d M Y H:i" }} EAT</div>
+                </div>
+                {% else %}
+                <div class="ended-banner">🔴 This auction has ended</div>
+                {% endif %}
+
+                <!-- CURRENT BID -->
+                <div class="current-bid-box">
+                    <div class="cbb-row">
+                        <div>
+                            {% if vehicle.current_bid > 0 %}
+                            <span class="cbb-label">Current Bid</span>
+                            <div class="cbb-amount" id="currentBidDisplay">KES {{ vehicle.current_bid|floatformat:0 }}</div>
+                            {% else %}
+                            <span class="cbb-label">Opening Bid</span>
+                            <div class="cbb-amount min" id="currentBidDisplay">KES {{ vehicle.minimum_bid|floatformat:0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="cbb-count">
+                            <strong id="bidCountDisplay">{{ vehicle.bid_count }}</strong>
+                            <div>bid{{ vehicle.bid_count|pluralize }}</div>
+                        </div>
+                    </div>
+                    {% if vehicle.current_winner %}
+                    <div class="winner-box">
+                        👑 <span>Leading: <strong>{{ vehicle.current_winner.full_name|truncatechars:25 }}</strong></span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="min-bid-note">
+                    📌 Minimum next bid: <strong id="minNextBid">KES {{ min_next_bid|floatformat:0 }}</strong>
+                    &nbsp;(increment: KES {{ vehicle.bid_increment|floatformat:0 }})
+                </div>
+
+                <!-- BID FORM -->
+                <div id="bidMsg" class="bid-msg"></div>
+
+                {% if vehicle.is_active %}
+                <div class="bid-input-section">
+                    <label>Your Bid Amount (KES)</label>
+                    <div class="bid-input-wrap">
+                        <span class="bid-currency">KES</span>
+                        <input type="number" id="bidAmount" class="bid-input"
+                               value="{{ min_next_bid|floatformat:0 }}"
+                               min="{{ min_next_bid|floatformat:0 }}"
+                               step="{{ vehicle.bid_increment|floatformat:0 }}"
+                               placeholder="{{ min_next_bid|floatformat:0 }}">
+                    </div>
+                    <div class="quick-bids" id="quickBids">
+                        <!-- Quick bid buttons generated by JS -->
+                    </div>
+                </div>
+                <button class="bid-btn" id="placeBidBtn" onclick="placeBid()">🏷 Place Bid Now</button>
+                {% elif vehicle.status == 'upcoming' %}
+                <button class="bid-btn" disabled>Bidding Not Open Yet</button>
+                {% else %}
+                <button class="bid-btn" disabled>Auction Ended</button>
+                {% endif %}
+
+                <button class="watch-btn {% if is_watching %}active{% endif %}" id="watchBtn" onclick="toggleWatch()">
+                    {% if is_watching %}❤️ Watching{% else %}🤍 Add to Watchlist{% endif %}
+                </button>
+
+                <!-- STATS -->
+                <div style="margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border)">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                        <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center">
+                            <div style="font-size:18px;font-weight:700;color:var(--text)">{{ vehicle.views_count }}</div>
+                            <div style="font-size:11px;color:var(--text-dim)">Views</div>
+                        </div>
+                        <div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center">
+                            <div style="font-size:18px;font-weight:700;color:var(--text)" id="watchersDisplay">{{ vehicle.watchers_count }}</div>
+                            <div style="font-size:11px;color:var(--text-dim)">Watching</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const VEHICLE_LOT = '{{ vehicle.lot_number }}';
+const AUCTION_END = new Date('{{ vehicle.auction_end.isoformat }}');
+const AUCTION_ACTIVE = {{ vehicle.is_active|yesno:"true,false" }};
+let minBid = {{ min_next_bid }};
+let bidIncrement = {{ vehicle.bid_increment }};
+
+// ── TIMER ──────────────────────────────────────────────────────────────────
+function updateDetailTimer() {
+    const now = new Date();
+    const diff = Math.floor((AUCTION_END - now) / 1000);
+    if (diff <= 0) {
+        document.getElementById('timerDisplay')?.classList.remove('urgent');
+        document.querySelectorAll('.time-val').forEach(el => el.textContent = '00');
+        return;
+    }
+    const d = Math.floor(diff / 86400), h = Math.floor((diff % 86400) / 3600),
+          m = Math.floor((diff % 3600) / 60), s = diff % 60;
+    if (document.getElementById('tDays')) {
+        document.getElementById('tDays').textContent = String(d).padStart(2,'0');
+        document.getElementById('tHours').textContent = String(h).padStart(2,'0');
+        document.getElementById('tMins').textContent = String(m).padStart(2,'0');
+        document.getElementById('tSecs').textContent = String(s).padStart(2,'0');
+    }
+    if (diff < 3600) document.getElementById('timerDisplay')?.classList.add('urgent');
+}
+updateDetailTimer();
+setInterval(updateDetailTimer, 1000);
+
+// ── QUICK BIDS ─────────────────────────────────────────────────────────────
+function buildQuickBids() {
+    const container = document.getElementById('quickBids');
+    if (!container) return;
+    container.innerHTML = '';
+    [0, 1, 2, 3].forEach(i => {
+        const amt = minBid + (i * bidIncrement);
+        const btn = document.createElement('button');
+        btn.className = 'quick-bid';
+        btn.textContent = `KES ${amt.toLocaleString()}`;
+        btn.onclick = () => { document.getElementById('bidAmount').value = amt; };
+        container.appendChild(btn);
+    });
+}
+buildQuickBids();
+
+// ── PLACE BID ──────────────────────────────────────────────────────────────
+async function placeBid() {
+    const input = document.getElementById('bidAmount');
+    const amount = parseFloat(input.value);
+    const msg = document.getElementById('bidMsg');
+    const btn = document.getElementById('placeBidBtn');
+
+    if (!amount || amount < minBid) {
+        showMsg(`Minimum bid is KES ${minBid.toLocaleString()}`, 'error');
+        return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Placing bid…';
+
+    try {
+        const res = await fetch(`/vehicles/${VEHICLE_LOT}/bid/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+            body: JSON.stringify({ amount })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showMsg(`✅ ${data.message}`, 'success');
+            document.getElementById('currentBidDisplay').textContent = `KES ${data.new_bid.toLocaleString()}`;
+            document.getElementById('currentBidDisplay').classList.add('bid-flash');
+            document.getElementById('bidCountDisplay').textContent = data.bid_count;
+            document.getElementById('bidCountLabel').textContent = `${data.bid_count} bid${data.bid_count !== 1 ? 's' : ''}`;
+            minBid = data.new_bid + bidIncrement;
+            document.getElementById('minNextBid').textContent = `KES ${minBid.toLocaleString()}`;
+            input.value = minBid;
+            input.min = minBid;
+            buildQuickBids();
+            setTimeout(() => document.getElementById('currentBidDisplay').classList.remove('bid-flash'), 1000);
+        } else {
+            showMsg(`❌ ${data.error}`, 'error');
+        }
+    } catch(e) {
+        showMsg('❌ Network error. Please try again.', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = '🏷 Place Bid Now';
+}
+
+function showMsg(text, type) {
+    const el = document.getElementById('bidMsg');
+    el.textContent = text;
+    el.className = `bid-msg ${type}`;
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 5000);
+}
+
+// ── WATCHLIST ──────────────────────────────────────────────────────────────
+async function toggleWatch() {
+    try {
+        const res = await fetch(`/vehicles/${VEHICLE_LOT}/watch/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookie('csrftoken') }
+        });
+        const data = await res.json();
+        const btn = document.getElementById('watchBtn');
+        if (data.watching) {
+            btn.textContent = '❤️ Watching';
+            btn.classList.add('active');
+        } else {
+            btn.textContent = '🤍 Add to Watchlist';
+            btn.classList.remove('active');
+        }
+    } catch(e) {}
+}
+
+// ── GALLERY ────────────────────────────────────────────────────────────────
+function switchImg(url, el) {
+    document.getElementById('mainImgSrc').src = url;
+    document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+
+// ── LIVE POLL ──────────────────────────────────────────────────────────────
+{% if vehicle.is_active %}
+async function pollStatus() {
+    try {
+        const r = await fetch(`/api/vehicles/${VEHICLE_LOT}/status/`);
+        const d = await r.json();
+        if (d.current_bid !== parseFloat(document.getElementById('currentBidDisplay').textContent.replace(/[^0-9.]/g,''))) {
+            document.getElementById('currentBidDisplay').textContent = `KES ${d.current_bid.toLocaleString()}`;
+        }
+        document.getElementById('bidCountDisplay').textContent = d.bid_count;
+    } catch(e) {}
+}
+setInterval(pollStatus, 10000);
+{% endif %}
+
+function getCookie(name) {
+    let v = null;
+    document.cookie.split(';').forEach(c => {
+        const [k, val] = c.trim().split('=');
+        if (k === name) v = decodeURIComponent(val);
+    });
+    return v;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — NextGari</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0d14; --surface: #111520; --surface2: #181e2e; --surface3: #1e2638;
+            --border: rgba(255,255,255,0.08); --border-active: rgba(255,255,255,0.18);
+            --text: #e8ecf5; --text-muted: #7a8399; --text-dim: #4a5368;
+            --accent: #d4a853; --accent-glow: rgba(212,168,83,0.15);
+            --green: #2dd4a0; --red: #ff5252; --blue: #4f8ef7;
+            --radius: 12px; --font-display: 'Syne', sans-serif; --font-body: 'DM Sans', sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font-body); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+        .register-wrap { width: 100%; max-width: 560px; }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); text-decoration: none; font-size: 14px; margin-bottom: 2rem; transition: color 0.2s; }
+        .back-link:hover { color: var(--accent); }
+        .register-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; }
+        .logo-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+        .logo-mark { width: 40px; height: 40px; background: var(--accent); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; color: #000; font-size: 20px; }
+        .logo-text { font-family: var(--font-display); font-weight: 800; font-size: 24px; }
+        .logo-text span { color: var(--accent); }
+        h2 { font-family: var(--font-display); font-weight: 700; font-size: 22px; margin-bottom: 4px; }
+        .subtitle { color: var(--text-muted); font-size: 14px; margin-bottom: 2rem; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-group { margin-bottom: 1.1rem; }
+        .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-control { width: 100%; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font-body); font-size: 14px; transition: all 0.2s; outline: none; }
+        .form-control:focus { border-color: var(--accent); background: var(--surface3); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .form-control::placeholder { color: var(--text-dim); }
+        .form-error { color: var(--red); font-size: 12px; margin-top: 4px; }
+        .alert { padding: 12px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 1rem; }
+        .alert-error { background: rgba(255,82,82,0.1); border: 1px solid rgba(255,82,82,0.3); color: var(--red); }
+        .citizenship-box { background: var(--surface2); border: 1px solid rgba(45,212,160,0.2); border-radius: var(--radius); padding: 14px; margin-bottom: 1.25rem; }
+        .citizenship-box h4 { font-size: 13px; font-weight: 600; color: var(--green); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+        .citizenship-box p { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+        .checkbox-group { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 1.25rem; }
+        .checkbox-group input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+        .checkbox-group label { font-size: 13px; color: var(--text-muted); line-height: 1.5; cursor: pointer; }
+        .btn-primary { width: 100%; padding: 14px; background: var(--accent); color: #000; border: none; border-radius: var(--radius); font-family: var(--font-body); font-weight: 700; font-size: 15px; cursor: pointer; transition: all 0.2s; }
+        .btn-primary:hover { background: #e8bb60; transform: translateY(-1px); }
+        .auth-footer { text-align: center; margin-top: 1.5rem; font-size: 14px; color: var(--text-muted); }
+        .auth-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+        .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+        .steps { display: flex; gap: 1rem; margin-bottom: 2rem; }
+        .step { flex: 1; text-align: center; }
+        .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #000; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; margin: 0 auto 6px; }
+        .step-lbl { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .step-connector { width: 2px; height: 28px; background: var(--border); margin: 0 auto; display: none; }
+        @media (max-width: 500px) { .grid-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="register-wrap">
+        <a href="{% url 'login' %}" class="back-link">← Back to Sign In</a>
+        <div class="register-card">
+            <div class="logo-wrap">
+                <div class="logo-mark">N</div>
+                <span class="logo-text">Next<span>Gari</span></span>
+            </div>
+            <h2>Create Your Account</h2>
+            <p class="subtitle">Join NextGari and start bidding on government vehicles across Kenya.</p>
+
+            {% if messages %}
+                {% for msg in messages %}
+                <div class="alert alert-error">{{ msg }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="citizenship-box">
+                <h4>🇰🇪 Kenyan Citizens Only</h4>
+                <p>NextGari is exclusively for Kenyan citizens. You must provide a valid Kenya National ID to register. Your ID number will be verified against our records.</p>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Full Name *</label>
+                        <input type="text" name="full_name" class="form-control"
+                               placeholder="As on your National ID"
+                               value="{{ form.full_name.value|default:'' }}" required>
+                        {% if form.full_name.errors %}<div class="form-error">{{ form.full_name.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">National ID Number *</label>
+                        <input type="text" name="id_number" class="form-control"
+                               placeholder="7 or 8 digit ID"
+                               value="{{ form.id_number.value|default:'' }}"
+                               maxlength="8" pattern="\d{7,8}" required>
+                        {% if form.id_number.errors %}<div class="form-error">{{ form.id_number.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Phone Number *</label>
+                        <input type="tel" name="phone_number" class="form-control"
+                               placeholder="0712 345 678"
+                               value="{{ form.phone_number.value|default:'' }}" required>
+                        {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" name="email" class="form-control"
+                               placeholder="your@email.com (optional)"
+                               value="{{ form.email.value|default:'' }}">
+                        {% if form.email.errors %}<div class="form-error">{{ form.email.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">County of Residence *</label>
+                    <select name="county" class="form-control" required>
+                        {% for val, label in form.fields.county.choices %}
+                        <option value="{{ val }}" {% if form.county.value == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if form.county.errors %}<div class="form-error">{{ form.county.errors|join:", " }}</div>{% endif %}
+                </div>
+
+                <hr class="divider">
+
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Password *</label>
+                        <input type="password" name="password" class="form-control"
+                               placeholder="Min. 8 characters" minlength="8" required autocomplete="new-password">
+                        {% if form.password.errors %}<div class="form-error">{{ form.password.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password *</label>
+                        <input type="password" name="confirm_password" class="form-control"
+                               placeholder="Repeat password" required autocomplete="new-password">
+                        {% if form.confirm_password.errors %}<div class="form-error">{{ form.confirm_password.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-error">{{ form.non_field_errors|join:", " }}</div>
+                {% endif %}
+
+                <div class="checkbox-group">
+                    <input type="checkbox" name="agree_terms" id="terms" required>
+                    <label for="terms">I confirm that I am a Kenyan citizen, that the information provided is accurate, and I agree to NextGari's Terms & Conditions and Auction Rules.</label>
+                </div>
+
+                <button type="submit" class="btn-primary">🚗 Create My Account</button>
+            </form>
+
+            <div class="auth-footer">
+                Already have an account? <a href="{% url 'login' %}">Sign in here</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

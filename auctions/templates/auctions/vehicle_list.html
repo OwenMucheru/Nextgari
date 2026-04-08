@@ -1,0 +1,261 @@
+{% extends 'auctions/base.html' %}
+{% block title %}Auctions — NextGari{% endblock %}
+
+{% block extra_head %}
+<style>
+.page-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
+.filters-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; position: sticky; top: 80px; }
+.filters-panel h3 { font-family: var(--font-display); font-weight: 700; font-size: 16px; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+.filter-section { margin-bottom: 1.5rem; }
+.filter-section h4 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 10px; }
+.filter-btn { display: block; width: 100%; padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); font-size: 13px; font-family: var(--font-body); cursor: pointer; text-align: left; margin-bottom: 4px; transition: all 0.2s; text-decoration: none; }
+.filter-btn:hover, .filter-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+.filter-group { margin-bottom: 0.75rem; }
+.filter-group label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+.filter-group select, .filter-group input { width: 100%; padding: 8px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 13px; outline: none; }
+.filter-group select:focus, .filter-group input:focus { border-color: var(--accent); }
+.price-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+.results-count { font-size: 14px; color: var(--text-muted); }
+.results-count strong { color: var(--text); }
+.sort-row { display: flex; align-items: center; gap: 8px; }
+.sort-row label { font-size: 13px; color: var(--text-muted); }
+.sort-row select { padding: 7px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 13px; outline: none; cursor: pointer; }
+.search-bar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+.search-bar input { flex: 1; padding: 11px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font-body); font-size: 15px; outline: none; }
+.search-bar input:focus { border-color: var(--accent); }
+.vehicles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+.vehicle-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; transition: all 0.25s; text-decoration: none; color: var(--text); display: block; }
+.vehicle-card:hover { border-color: var(--border-active); transform: translateY(-2px); box-shadow: 0 8px 40px rgba(0,0,0,0.4); }
+.vehicle-img { position: relative; height: 185px; background: var(--surface2); overflow: hidden; }
+.vehicle-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.vehicle-card:hover .vehicle-img img { transform: scale(1.04); }
+.vehicle-img-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--text-dim); font-size: 40px; }
+.vehicle-img-placeholder span { font-size: 12px; }
+.img-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.7)); padding: 0.75rem; display: flex; justify-content: space-between; align-items: flex-end; }
+.lot-tag { font-family: var(--font-mono); font-size: 10px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); padding: 2px 7px; border-radius: 4px; }
+.card-body { padding: 1.1rem; }
+.card-make { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+.card-title { font-family: var(--font-display); font-weight: 700; font-size: 16px; margin-bottom: 8px; line-height: 1.3; }
+.card-specs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.spec-tag { font-size: 11px; background: var(--surface3); color: var(--text-muted); padding: 2px 7px; border-radius: 4px; font-family: var(--font-mono); }
+.card-bid-row { display: flex; justify-content: space-between; align-items: center; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.bid-info label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 1px; }
+.bid-amount { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--accent); }
+.bid-amount.current { color: var(--green); }
+.timer { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); text-align: right; }
+.timer.urgent { color: var(--red); }
+.timer-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 1px; text-align: right; }
+.pagination { display: flex; gap: 4px; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
+.page-btn { padding: 7px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); text-decoration: none; font-size: 14px; transition: all 0.2s; }
+.page-btn:hover { background: var(--surface2); color: var(--text); }
+.page-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+.status-tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; }
+.status-tab { padding: 7px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+.status-tab:hover { background: var(--surface2); color: var(--text); }
+.status-tab.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+@media (max-width: 900px) { .page-layout { grid-template-columns: 1fr; } .filters-panel { position: static; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:1.5rem">
+    <h1 style="font-family:var(--font-display);font-weight:800;font-size:28px;margin-bottom:4px">Vehicle Auctions</h1>
+    <p style="color:var(--text-muted)">Browse all available government vehicles for auction</p>
+</div>
+
+<!-- STATUS TABS -->
+<div class="status-tabs">
+    <a href="?status=active{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" class="status-tab {% if current_status == 'active' %}active{% endif %}">🔴 Live</a>
+    <a href="?status=upcoming{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" class="status-tab {% if current_status == 'upcoming' %}active{% endif %}">📅 Upcoming</a>
+    <a href="?status=completed{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" class="status-tab {% if current_status == 'completed' %}active{% endif %}">✅ Completed</a>
+    <a href="?status=all{% if request.GET.q %}&q={{ request.GET.q }}{% endif %}" class="status-tab {% if current_status == 'all' %}active{% endif %}">📋 All</a>
+</div>
+
+<div class="page-layout">
+    <!-- FILTERS SIDEBAR -->
+    <aside class="filters-panel">
+        <h3>
+            Filters
+            <a href="{% url 'vehicle_list' %}" style="font-size:12px;color:var(--text-muted);text-decoration:none;font-weight:400">Clear all</a>
+        </h3>
+        <form method="get" id="filterForm">
+            <input type="hidden" name="status" value="{{ current_status }}">
+            {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+
+            <div class="filter-section">
+                <h4>Category</h4>
+                <a href="?status={{ current_status }}" class="filter-btn {% if not current_category %}active{% endif %}">All Categories</a>
+                {% for cat in categories %}
+                <a href="?status={{ current_status }}&category={{ cat.id }}" class="filter-btn {% if current_category == cat.id|stringformat:'s' %}active{% endif %}">{{ cat.icon }} {{ cat.name }}</a>
+                {% endfor %}
+            </div>
+
+            <div class="filter-section">
+                <h4>Condition</h4>
+                <select name="condition" class="filter-group" onchange="document.getElementById('filterForm').submit()" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);font-size:13px;outline:none;">
+                    <option value="">Any Condition</option>
+                    <option value="excellent" {% if request.GET.condition == 'excellent' %}selected{% endif %}>Excellent</option>
+                    <option value="good" {% if request.GET.condition == 'good' %}selected{% endif %}>Good</option>
+                    <option value="fair" {% if request.GET.condition == 'fair' %}selected{% endif %}>Fair</option>
+                    <option value="poor" {% if request.GET.condition == 'poor' %}selected{% endif %}>Poor</option>
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <h4>Fuel Type</h4>
+                <select name="fuel" onchange="document.getElementById('filterForm').submit()" style="width:100%;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);font-size:13px;outline:none;">
+                    <option value="">Any Fuel</option>
+                    <option value="petrol" {% if request.GET.fuel == 'petrol' %}selected{% endif %}>Petrol</option>
+                    <option value="diesel" {% if request.GET.fuel == 'diesel' %}selected{% endif %}>Diesel</option>
+                    <option value="electric" {% if request.GET.fuel == 'electric' %}selected{% endif %}>Electric</option>
+                    <option value="hybrid" {% if request.GET.fuel == 'hybrid' %}selected{% endif %}>Hybrid</option>
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <h4>Price Range (KES)</h4>
+                <div class="price-row">
+                    <input type="number" name="min_price" placeholder="Min" value="{{ request.GET.min_price }}" style="padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none;width:100%">
+                    <input type="number" name="max_price" placeholder="Max" value="{{ request.GET.max_price }}" style="padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;outline:none;width:100%">
+                </div>
+                <button type="submit" style="width:100%;margin-top:8px;padding:8px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:var(--font-body);font-weight:600;font-size:13px;cursor:pointer;">Apply Filter</button>
+            </div>
+        </form>
+    </aside>
+
+    <!-- RESULTS -->
+    <div>
+        <!-- SEARCH BAR -->
+        <form method="get" class="search-bar">
+            <input type="hidden" name="status" value="{{ current_status }}">
+            <input type="text" name="q" placeholder="Search by make, model, lot number, plate…" value="{{ search_query|default:'' }}">
+            <button type="submit" class="btn btn-primary">🔍 Search</button>
+        </form>
+
+        <!-- RESULTS HEADER -->
+        <div class="results-header">
+            <div class="results-count">
+                <strong>{{ page_obj.paginator.count }}</strong> vehicle{{ page_obj.paginator.count|pluralize }} found
+                {% if search_query %} for "<em>{{ search_query }}</em>"{% endif %}
+            </div>
+            <div class="sort-row">
+                <label>Sort:</label>
+                <select onchange="window.location.href=this.value">
+                    <option value="?status={{ current_status }}&sort=ending_soon{% if search_query %}&q={{ search_query }}{% endif %}" {% if current_sort == 'ending_soon' %}selected{% endif %}>Ending Soonest</option>
+                    <option value="?status={{ current_status }}&sort=price_low{% if search_query %}&q={{ search_query }}{% endif %}" {% if current_sort == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                    <option value="?status={{ current_status }}&sort=price_high{% if search_query %}&q={{ search_query }}{% endif %}" {% if current_sort == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                    <option value="?status={{ current_status }}&sort=newest{% if search_query %}&q={{ search_query }}{% endif %}" {% if current_sort == 'newest' %}selected{% endif %}>Newest Listed</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- GRID -->
+        {% if page_obj.object_list %}
+        <div class="vehicles-grid">
+            {% for vehicle in page_obj %}
+            <a href="{% url 'vehicle_detail' vehicle.lot_number %}" class="vehicle-card">
+                <div class="vehicle-img">
+                    {% if vehicle.primary_image %}
+                        <img src="{{ vehicle.primary_image.url }}" alt="{{ vehicle.title }}" loading="lazy">
+                    {% else %}
+                        <div class="vehicle-img-placeholder">🚗<span>Photo Coming Soon</span></div>
+                    {% endif %}
+                    <div class="img-overlay">
+                        <span class="lot-tag">{{ vehicle.lot_number }}</span>
+                        {% if vehicle.status == 'active' %}<span class="badge badge-active" style="font-size:10px"><span class="live-dot" style="width:5px;height:5px"></span>LIVE</span>
+                        {% elif vehicle.status == 'upcoming' %}<span class="badge badge-upcoming" style="font-size:10px">SOON</span>
+                        {% elif vehicle.status == 'sold' %}<span class="badge badge-sold" style="font-size:10px">SOLD</span>{% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="card-make">{{ vehicle.make }} · {{ vehicle.agency.abbreviation|default:"GoK" }}</div>
+                    <div class="card-title">{{ vehicle.year }} {{ vehicle.make }} {{ vehicle.model }}</div>
+                    <div class="card-specs">
+                        <span class="spec-tag">{{ vehicle.mileage_km }} km</span>
+                        <span class="spec-tag">{{ vehicle.get_fuel_type_display }}</span>
+                        <span class="spec-tag">{{ vehicle.get_transmission_display }}</span>
+                    </div>
+                    <div class="card-bid-row">
+                        <div class="bid-info">
+                            {% if vehicle.current_bid > 0 %}
+                                <label>Current Bid</label>
+                                <div class="bid-amount current">KES {{ vehicle.current_bid|floatformat:0 }}</div>
+                            {% else %}
+                                <label>Min. Bid</label>
+                                <div class="bid-amount">KES {{ vehicle.minimum_bid|floatformat:0 }}</div>
+                            {% endif %}
+                            <div style="font-size:10px;color:var(--text-dim);margin-top:1px">{{ vehicle.bid_count }} bid{{ vehicle.bid_count|pluralize }}</div>
+                        </div>
+                        <div>
+                            <span class="timer-label">{% if vehicle.status == 'active' %}Time Left{% else %}Starts{% endif %}</span>
+                            {% if vehicle.status == 'active' %}
+                                <div class="timer" data-end="{{ vehicle.auction_end.isoformat }}">…</div>
+                            {% elif vehicle.status == 'upcoming' %}
+                                <div class="timer" data-start="{{ vehicle.auction_start.isoformat }}">…</div>
+                            {% else %}
+                                <div class="timer" style="color:var(--text-dim)">Ended</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center;padding:4rem 2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg)">
+            <div style="font-size:56px;margin-bottom:1rem">🔍</div>
+            <h3 style="font-family:var(--font-display);font-size:22px;margin-bottom:0.5rem">No Vehicles Found</h3>
+            <p style="color:var(--text-muted)">Try adjusting your search or filters.</p>
+            <a href="{% url 'vehicle_list' %}" class="btn btn-primary" style="margin-top:1.5rem">Clear Filters</a>
+        </div>
+        {% endif %}
+
+        <!-- PAGINATION -->
+        {% if page_obj.has_other_pages %}
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&status={{ current_status }}" class="page-btn">← Prev</a>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+                {% if num == page_obj.number %}
+                    <span class="page-btn active">{{ num }}</span>
+                {% elif num|add:"-2" <= page_obj.number and num|add:"2" >= page_obj.number %}
+                    <a href="?page={{ num }}&status={{ current_status }}" class="page-btn">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&status={{ current_status }}" class="page-btn">Next →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function formatTime(seconds) {
+    if (seconds <= 0) return 'Ended';
+    const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600),
+          m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+    if (d > 0) return `${d}d ${h}h`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m ${s}s`;
+}
+function updateTimers() {
+    const now = new Date();
+    document.querySelectorAll('[data-end]').forEach(el => {
+        const s = Math.floor((new Date(el.dataset.end) - now) / 1000);
+        el.textContent = formatTime(Math.max(0, s));
+        el.classList.toggle('urgent', s < 3600);
+    });
+    document.querySelectorAll('[data-start]').forEach(el => {
+        const s = Math.floor((new Date(el.dataset.start) - now) / 1000);
+        el.textContent = s > 0 ? formatTime(s) : 'Opening soon';
+    });
+}
+updateTimers();
+setInterval(updateTimers, 1000);
+</script>
+{% endblock %}
